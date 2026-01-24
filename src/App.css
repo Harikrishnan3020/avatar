@@ -1,0 +1,68 @@
+.App {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width:100%;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  transition: background-color 0.3s, color 0.3s;
+}
+
+:root {
+  --background-color-light: #f0f2f5;
+  --text-color-light: #1c1e21;
+  --glass-bg-light: rgba(255, 255, 255, 0.5);
+  --border-color-light: rgba(0, 0, 0, 0.1);
+
+  --background-color-dark: #18191a;
+  --text-color-dark: #e4e6eb;
+  --glass-bg-dark: rgba(36, 37, 38, 0.7);
+  --border-color-dark: rgba(255, 255, 255, 0.1);
+}
+
+body[data-theme='light'] {
+  --background-color: var(--background-color-light);
+  --text-color: var(--text-color-light);
+  --glass-bg: var(--glass-bg-light);
+  --border-color: var(--border-color-light);
+}
+
+body[data-theme='dark'] {
+  --background-color: var(--background-color-dark);
+  --text-color: var(--text-color-dark);
+  --glass-bg: var(--glass-bg-dark);
+  --border-color: var(--border-color-dark);
+}
+
+.main-content {
+  flex-grow: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  padding: 2rem;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.left-panel, .right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 16px;
+  border: 1px solid var(--border-color);
+  padding: 1.5rem;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+}
+
+@media (max-width: 900px) {
+  .main-content {
+    grid-template-columns: 1fr;
+  }
+}
