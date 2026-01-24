@@ -130,8 +130,8 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
     }
   });
 
-  // Adjusted for full body visibility
-  return <primitive object={scene} position={[0, -1.8, 0]} scale={1.3} />
+  // Centered and bigger
+  return <primitive object={scene} position={[0, -0.9, 0]} scale={1.0} />
 }
 
 interface Avatar3DProps {
@@ -143,52 +143,54 @@ const Avatar3D: React.FC<Avatar3DProps> = ({ signSequence = [] }) => {
     <div style={{ width: '100%', height: '100%', minHeight: '500px', background: '#050505' }}>
       <Canvas
         shadows
-        camera={{ position: [0, 1.2, 5.5], fov: 40 }} // Moved back for full view
+        // Camera: Centered full body view
+        camera={{ position: [0, 0.9, 3.5], fov: 50 }}
         gl={{
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
-          antialias: true
+          antialias: true,
+          preserveDrawingBuffer: true, // Fix for Context Lost
+          powerPreference: "high-performance"
         }}
       >
         <fog attach="fog" args={['#050505', 5, 10]} />
 
-        {/* Cinematic Lighting Setup - "Rembrandt" style */}
-        <ambientLight intensity={0.4} />
+        {/* Optimized Lighting - Less expensive */}
+        <ambientLight intensity={0.7} />
 
-        {/* Key Light - Warm */}
         <spotLight
-          position={[2, 2, 4]}
-          angle={0.25}
-          penumbra={0.2}
-          intensity={2}
+          position={[0, 2, 5]}
+          angle={0.4}
+          penumbra={0.5}
+          intensity={2.0}
           color="#ffebd4"
-          castShadow
-          shadow-bias={-0.0001}
+          castShadow // Keeping shadow but optimizing map size below if needed
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
         />
 
-        {/* Rim Light - Cool/Blue for contrast */}
-        <spotLight position={[-2, 1, -2]} intensity={5} color="#4c7cff" />
+        <pointLight position={[2, 1, 3]} intensity={1.0} color="#ffd4bd" />
+        <pointLight position={[-2, 1, 3]} intensity={1.0} color="#ffd4bd" />
 
-        {/* Fill Light - Soft */}
-        <pointLight position={[-1, 0, 2]} intensity={0.8} color="#ffd4bd" />
-
-        {/* Realistic Environment Reflection (City or Studio) */}
         <Environment preset="city" blur={0.8} />
 
-        <Suspense fallback={<Html center><div style={{ color: '#888', fontFamily: 'sans-serif' }}>Loading High-Fidelity Human...</div></Html>}>
+        <Suspense fallback={<Html center><div style={{ color: '#888' }}>Loading Avatar...</div></Html>}>
           <RealisticAvatar signSequence={signSequence} />
         </Suspense>
 
-        <ContactShadows resolution={1024} scale={10} blur={2.0} opacity={0.7} far={10} color="#000000" />
+        {/* Optimized Shadows: Lower resolution, slightly less expensive */}
+        <ContactShadows resolution={512} scale={10} blur={2.0} opacity={0.5} far={10} color="#000000" />
 
         <OrbitControls
-          minPolarAngle={0}
-          maxPolarAngle={Math.PI / 1.5}
-          minDistance={1}
-          maxDistance={8.0}
-          target={[0, 1, 0]}
+          minPolarAngle={Math.PI / 3}
+          maxPolarAngle={Math.PI / 2}
+          minAzimuthAngle={-Math.PI / 12}
+          maxAzimuthAngle={Math.PI / 12}
+          minDistance={3}
+          maxDistance={6.0}
+          target={[0, 0.9, 0]}
+          enablePan={false}
         />
-
       </Canvas>
     </div>
   );
