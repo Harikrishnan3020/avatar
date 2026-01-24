@@ -13,13 +13,18 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isGenerated, setIsGenerated] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState('Hello');
   const [language, setLanguage] = useState('ASL');
   const [signSequence, setSignSequence] = useState<SignDefinition[]>([]);
 
   useEffect(() => {
     document.body.setAttribute('data-theme', theme);
   }, [theme]);
+
+  // Auto-generate on load for debugging
+  useEffect(() => {
+    handleGenerate();
+  }, []);
 
   const toggleTheme = () => {
     setTheme(prevTheme => (prevTheme === 'light' ? 'dark' : 'light'));

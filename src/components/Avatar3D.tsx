@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useRef, useMemo } from 'react';
+import React, { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment, ContactShadows, useGLTF, Html } from '@react-three/drei';
 // Post-processing removed for stability
@@ -23,6 +23,16 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
     signStartTime: 0
   });
 
+  // Reset animation when sequence changes
+  useEffect(() => {
+    if (signSequence.length > 0) {
+      animState.current.isPlaying = false;
+      animState.current.currentSignIndex = 0;
+      animState.current.startTime = 0;
+      animState.current.signStartTime = 0;
+    }
+  }, [signSequence]);
+
   useEffect(() => {
     scene.traverse((child: any) => {
       if (child.isMesh) {
@@ -33,6 +43,7 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
         bonesMap.current[child.name] = child;
       }
     });
+    console.log("Avatar Loaded. Available Bones:", Object.keys(bonesMap.current));
   }, [scene]);
 
   // Animation Loop
@@ -42,10 +53,9 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
     const now = state.clock.elapsedTime * 1000; // ms
 
     // Start sequence if new
-    if (!animState.current.isPlaying) {
+    if (!animState.current.isPlaying && animState.current.currentSignIndex < signSequence.length) {
       animState.current.isPlaying = true;
       animState.current.startTime = now;
-      animState.current.currentSignIndex = 0;
       animState.current.signStartTime = now;
       console.log("Starting Animation Sequence");
     }
@@ -88,28 +98,33 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
         Object.keys(targetBones).forEach(boneName => {
           // Remap generic names to specific model names
           let realBoneName = boneName;
-          if (boneName === 'RightArm') realBoneName = 'RightArm'; // Try standard names first, then fallbacks
-          if (boneName === 'RightForeArm') realBoneName = 'RightForeArm';
-          if (boneName === 'RightHand') realBoneName = 'RightHand';
+          let boneFound = false;
 
-          // RPM / Mixamo standard naming
-          if (!bonesMap.current[realBoneName]) {
-            if (boneName === 'RightArm') realBoneName = 'RightArm';
-            if (boneName === 'RightForeArm') realBoneName = 'RightForeArm';
-            if (boneName === 'RightHand') realBoneName = 'RightHand';
+          // Strategy: Try exact name, then variations
+          const variations = [
+            boneName,                                   // Exact
+            boneName === 'RightArm' ? 'RightUpArm' : '', // Mixamo
+            boneName === 'RightArm' ? 'UpperArmR' : '',  // RPM
+            boneName === 'RightArm' ? 'R_Arm' : '',
+            boneName === 'RightForeArm' ? 'RightForeArm' : '',
+            boneName === 'RightForeArm' ? 'LowerArmR' : '',
+            boneName === 'RightForeArm' ? 'R_ForeArm' : '',
+            boneName === 'RightHand' ? 'RightHand' : '',
+            boneName === 'RightHand' ? 'Palm1R' : '',
+            boneName === 'RightHand' ? 'R_Hand' : '',
+          ].filter(n => n !== '');
+
+          for (const name of variations) {
+            if (bonesMap.current[name]) {
+              realBoneName = name;
+              boneFound = true;
+              break;
+            }
           }
 
-          // Try the 'R' suffix if still not found (seen in some models)
-          if (!bonesMap.current[realBoneName]) {
-            if (boneName === 'RightArm') realBoneName = 'UpperArmR';
-            if (boneName === 'RightForeArm') realBoneName = 'LowerArmR';
-            if (boneName === 'RightHand') realBoneName = 'Palm1R';
-          }
-
-          // Try 'Right' prefix
-          if (!bonesMap.current[realBoneName]) {
-            if (boneName === 'RightArm') realBoneName = 'RightUpArm';
-            if (boneName === 'RightForeArm') realBoneName = 'RightForeArm'; // sometimes matches
+          if (!boneFound) {
+            console.warn(`Bone mapping failed for: ${boneName}. Available bones logged at start.`);
+            // Try to continue anyway in case we missed a mapping logic but the original name works (already checked in loop)
           }
 
           const bone = bonesMap.current[realBoneName];

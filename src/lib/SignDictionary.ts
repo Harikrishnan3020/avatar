@@ -25,29 +25,35 @@ export const WORD_SIGNS: Record<string, SignDefinition> = {
         duration: 2000,
         keyframes: [
             {
-                time: 0.0, // Start (Neutral)
+                time: 0.0, // Start (Neutral - Arms Down)
                 boneRotations: {
-                    'RightArm': { x: rad(0), y: rad(0), z: rad(80) }, // Arms down side
+                    'RightArm': { x: rad(0), y: rad(0), z: rad(80) },
                     'RightForeArm': { x: rad(0), y: rad(0), z: rad(0) },
+                    'RightHand': { x: rad(0), y: rad(0), z: rad(0) }
                 }
             },
             {
-                time: 0.3, // Raise Hand - Try POSITIVE Y to bring forward
+                time: 0.3, // Raise Hand - Shoulder Height, Elbow Bent
                 boneRotations: {
-                    // Try lifting with Z-axis instead of X (Common in some rigs)
-                    // Z: 80 -> 10 (Lift Up)
-                    // Y: -45 (Bring Shoulder Forward)
-                    'RightArm': { x: rad(0), y: rad(45), z: rad(20) }, // Y positive now
-                    'RightForeArm': { x: rad(110), y: rad(0), z: rad(0) }, // Elbow Bend
-                    'RightHand': { x: rad(0), y: rad(20), z: rad(0) }
+                    'RightArm': { x: rad(30), y: rad(0), z: rad(-10) },
+                    'RightForeArm': { x: rad(110), y: rad(0), z: rad(0) }, // Flexion
+                    'RightHand': { x: rad(0), y: rad(0), z: rad(0) }
                 }
             },
             {
-                time: 0.6, // Wave
+                time: 0.5, // Wave Out
                 boneRotations: {
-                    'RightArm': { x: rad(0), y: rad(45), z: rad(20) },
+                    'RightArm': { x: rad(30), y: rad(0), z: rad(-10) },
                     'RightForeArm': { x: rad(110), y: rad(0), z: rad(0) },
-                    'RightHand': { x: rad(20), y: rad(30), z: rad(0) } // Wave
+                    'RightHand': { x: rad(0), y: rad(0), z: rad(-45) } // Wave Out
+                }
+            },
+            {
+                time: 0.7, // Wave In
+                boneRotations: {
+                    'RightArm': { x: rad(30), y: rad(0), z: rad(-10) },
+                    'RightForeArm': { x: rad(110), y: rad(0), z: rad(0) },
+                    'RightHand': { x: rad(0), y: rad(0), z: rad(45) } // Wave In
                 }
             },
             {
