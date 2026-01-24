@@ -1,4 +1,4 @@
-# Sign Avatar AI
+# Sign Avatar AI - Updated
 
 A photorealistic 3D avatar application for sign language visualization.
 
