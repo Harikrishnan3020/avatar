@@ -33,6 +33,52 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
     }
   }, [signSequence]);
 
+  const applyPose = (targetBones: Record<string, { x: number, y: number, z: number }>) => {
+    Object.keys(targetBones).forEach(boneName => {
+      // Remap generic names to specific model names
+      let realBoneName = boneName;
+      let boneFound = false;
+
+      // Strategy: Try exact name, then variations
+      const variations = [
+        boneName,                                   // Exact
+        boneName === 'RightArm' ? 'RightUpArm' : '', // Mixamo
+        boneName === 'RightArm' ? 'UpperArmR' : '',  // RPM
+        boneName === 'RightArm' ? 'R_Arm' : '',
+        boneName === 'RightForeArm' ? 'RightForeArm' : '',
+        boneName === 'RightForeArm' ? 'LowerArmR' : '',
+        boneName === 'RightForeArm' ? 'R_ForeArm' : '',
+        boneName === 'RightHand' ? 'RightHand' : '',
+        boneName === 'RightHand' ? 'Palm1R' : '',
+        boneName === 'RightHand' ? 'R_Hand' : '',
+        // Add Left Side for Idle Pose
+        boneName === 'LeftArm' ? 'LeftUpArm' : '',
+        boneName === 'LeftArm' ? 'UpperArmL' : '',
+        boneName === 'LeftArm' ? 'L_Arm' : '',
+        boneName === 'LeftForeArm' ? 'LeftForeArm' : '',
+        boneName === 'LeftForeArm' ? 'LowerArmL' : '',
+        boneName === 'LeftForeArm' ? 'L_ForeArm' : '',
+        boneName === 'LeftHand' ? 'LeftHand' : '',
+        boneName === 'LeftHand' ? 'Palm1L' : '',
+        boneName === 'LeftHand' ? 'L_Hand' : '',
+      ].filter(n => n !== '');
+
+      for (const name of variations) {
+        if (bonesMap.current[name]) {
+          realBoneName = name;
+          boneFound = true;
+          break;
+        }
+      }
+
+      const bone = bonesMap.current[realBoneName];
+      if (bone) {
+        const rot = targetBones[boneName];
+        bone.rotation.set(rot.x, rot.y, rot.z);
+      }
+    });
+  };
+
   useEffect(() => {
     scene.traverse((child: any) => {
       if (child.isMesh) {
@@ -43,7 +89,18 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
         bonesMap.current[child.name] = child;
       }
     });
-    console.log("Avatar Loaded. Available Bones:", Object.keys(bonesMap.current));
+    console.log("Avatar Loaded. Applying Idle Pose.");
+
+    // Initial Idle Pose (Arms at sides)
+    const rad = THREE.MathUtils.degToRad;
+    const idlePose = {
+      'RightArm': { x: rad(20), y: 0, z: rad(-80) },
+      'RightForeArm': { x: rad(10), y: 0, z: -0.1 },
+      'LeftArm': { x: rad(20), y: 0, z: rad(80) },
+      'LeftForeArm': { x: rad(10), y: 0, z: 0.1 },
+    };
+    applyPose(idlePose);
+
   }, [scene]);
 
   // Animation Loop
@@ -95,52 +152,20 @@ function RealisticAvatar({ signSequence = [] }: RealisticAvatarProps) {
         const targetBones = nextFrame.boneRotations;
         const prevBones = prevFrame.boneRotations;
 
+        const interpolatedBones: Record<string, { x: number, y: number, z: number }> = {};
+
         Object.keys(targetBones).forEach(boneName => {
-          // Remap generic names to specific model names
-          let realBoneName = boneName;
-          let boneFound = false;
-
-          // Strategy: Try exact name, then variations
-          const variations = [
-            boneName,                                   // Exact
-            boneName === 'RightArm' ? 'RightUpArm' : '', // Mixamo
-            boneName === 'RightArm' ? 'UpperArmR' : '',  // RPM
-            boneName === 'RightArm' ? 'R_Arm' : '',
-            boneName === 'RightForeArm' ? 'RightForeArm' : '',
-            boneName === 'RightForeArm' ? 'LowerArmR' : '',
-            boneName === 'RightForeArm' ? 'R_ForeArm' : '',
-            boneName === 'RightHand' ? 'RightHand' : '',
-            boneName === 'RightHand' ? 'Palm1R' : '',
-            boneName === 'RightHand' ? 'R_Hand' : '',
-          ].filter(n => n !== '');
-
-          for (const name of variations) {
-            if (bonesMap.current[name]) {
-              realBoneName = name;
-              boneFound = true;
-              break;
-            }
-          }
-
-          if (!boneFound) {
-            console.warn(`Bone mapping failed for: ${boneName}. Available bones logged at start.`);
-            // Try to continue anyway in case we missed a mapping logic but the original name works (already checked in loop)
-          }
-
-          const bone = bonesMap.current[realBoneName];
-          if (bone) {
-            // console.log(`Animating ${realBoneName}`); // Uncomment for debug
-            const targetRot = targetBones[boneName];
-            const prevRot = prevBones[boneName] || { x: 0, y: 0, z: 0 };
-
-            // Interpolate
-            const x = THREE.MathUtils.lerp(prevRot.x, targetRot.x, localAlpha);
-            const y = THREE.MathUtils.lerp(prevRot.y, targetRot.y, localAlpha);
-            const z = THREE.MathUtils.lerp(prevRot.z, targetRot.z, localAlpha);
-
-            bone.rotation.set(x, y, z);
-          }
+          const targetRot = targetBones[boneName];
+          const prevRot = prevBones[boneName] || { x: 0, y: 0, z: 0 };
+          // Interpolate
+          interpolatedBones[boneName] = {
+            x: THREE.MathUtils.lerp(prevRot.x, targetRot.x, localAlpha),
+            y: THREE.MathUtils.lerp(prevRot.y, targetRot.y, localAlpha),
+            z: THREE.MathUtils.lerp(prevRot.z, targetRot.z, localAlpha)
+          };
         });
+
+        applyPose(interpolatedBones);
       }
     }
   });

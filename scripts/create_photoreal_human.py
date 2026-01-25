@@ -1,5 +1,6 @@
 import bpy
 import random
+import os
 
 def setup_scene():
     # Clear scene
@@ -90,6 +91,14 @@ def create_base_human_form():
     head.data.materials.append(skin_mat)
     torso.data.materials.append(skin_mat)
     
+    # Join objects
+    ctx = {
+        'active_object': head,
+        'selected_objects': [head, torso],
+        'selected_editable_objects': [head, torso]
+    }
+    bpy.ops.object.join(ctx)
+    
     return head
 
 def add_hair_particle_system(emitter):
@@ -121,10 +130,105 @@ def add_hair_particle_system(emitter):
     emitter.data.materials.append(mat_hair)
     psys.settings.material_slot_idx = len(emitter.data.materials) - 1
 
+
+def create_rig(mesh_obj):
+    """Creates a rig compatible with the web app (Mixamo naming)."""
+    bpy.ops.object.armature_add(enter_editmode=True, location=(0,0,0))
+    armature = bpy.context.active_object
+    armature.name = "Avatar_Rig"
+    amt = armature.data
+    bones = amt.edit_bones
+    
+    if 'Bone' in bones:
+        bones.remove(bones['Bone'])
+        
+    # Spine is needed as root usually
+    spine = bones.new('Spine')
+    spine.head = (0, 0, 1.0)
+    spine.tail = (0, 0, 1.6)
+
+    # Neck/Head
+    neck = bones.new('Neck')
+    neck.head = (0, 0, 1.6)
+    neck.tail = (0, 0, 1.7)
+    neck.parent = spine
+    
+    head = bones.new('Head')
+    head.head = (0, 0, 1.7)
+    head.tail = (0, 0, 2.0)
+    head.parent = neck
+
+    # Right Arm Chain
+    shoulder = bones.new('RightShoulder')
+    shoulder.head = (0.2, 0, 1.6)
+    shoulder.tail = (0.4, 0, 1.6)
+    shoulder.parent = spine
+    
+    arm = bones.new('RightArm')
+    arm.head = (0.4, 0, 1.6)
+    arm.tail = (0.8, 0, 1.6)
+    arm.parent = shoulder
+    
+    forearm = bones.new('RightForeArm')
+    forearm.head = (0.8, 0, 1.6)
+    forearm.tail = (1.2, 0, 1.6)
+    forearm.parent = arm
+    
+    hand = bones.new('RightHand')
+    hand.head = (1.2, 0, 1.6)
+    hand.tail = (1.3, 0, 1.6)
+    hand.parent = forearm
+    
+    # Fingers (Basic)
+    # Thumb
+    thumb1 = bones.new('RightHandThumb1')
+    thumb1.head = (1.25, 0.05, 1.6)
+    thumb1.tail = (1.3, 0.1, 1.6)
+    thumb1.parent = hand
+
+    # Index
+    index1 = bones.new('RightHandIndex1')
+    index1.head = (1.3, 0.02, 1.6)
+    index1.tail = (1.35, 0.02, 1.6)
+    index1.parent = hand
+
+    # Middle
+    middle1 = bones.new('RightHandMiddle1')
+    middle1.head = (1.3, 0, 1.6)
+    middle1.tail = (1.35, 0, 1.6)
+    middle1.parent = hand
+
+    # Ring
+    ring1 = bones.new('RightHandRing1')
+    ring1.head = (1.3, -0.02, 1.6)
+    ring1.tail = (1.35, -0.02, 1.6)
+    ring1.parent = hand
+
+    # Pinky
+    pinky1 = bones.new('RightHandPinky1')
+    pinky1.head = (1.3, -0.04, 1.6)
+    pinky1.tail = (1.35, -0.04, 1.6)
+    pinky1.parent = hand
+    
+    # Simple setup, extend as needed
+
+    bpy.ops.object.mode_set(mode='OBJECT')
+    
+    # Parent Mesh to Armature (Automatic Weights)
+    mesh_obj.select_set(True)
+    armature.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.parent_set(type='AUTOMATIC')
+    
+    return armature
+
 def main():
     setup_scene()
-    base_head = create_base_human_form()
-    add_hair_particle_system(base_head)
+    base_mesh = create_base_human_form()
+    # add_hair_particle_system(base_mesh) # Disable hair for GLB stability for now
+    
+    # Create Rig
+    create_rig(base_mesh)
     
     # Add Cinema Lighting
     bpy.ops.object.light_add(type='SPOT', location=(1, 2, 2.5))
@@ -132,6 +236,13 @@ def main():
     key.data.energy = 1000
     key.data.shadow_soft_size = 0.5
     
+    # Export
+    output_path = os.path.join(os.getcwd(), "public", "models", "avatar.glb")
+    # Ensure directory exists
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+    
+    print(f"Exporting to {output_path}...")
+    bpy.ops.export_scene.gltf(filepath=output_path, export_format='GLB', export_yup=True)
     print("Photorealistic Human Generation Script Complete.")
 
 if __name__ == "__main__":
